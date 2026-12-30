@@ -746,6 +746,55 @@ check(names.count("PZ2Guardian_State") == 2, "Settings and Tick answer with the 
 for name, l in view.tListeners.items():
     check(l.n == 1, f"{name} registered with 1 argument (main.js sends 1)")
 
+# --- HUD.html left to the BEAST mod loader (1.2.4) -------------------------
+BEAST_FAKE = r"""
+hooks = {}
+package.loaded["database.pz2guardianluadatabase"].AddContentToCall(hooks)
+function beast_setup(bRegisters)
+  for _, entry in ipairs(hooks) do
+    if entry.AddBEASTMod then
+      entry.AddBEASTMod(function(t) mod = t; return bRegisters and {} or nil end)
+    end
+  end
+end
+"""
+
+
+def hud_with_beast(registers, page):
+    lua = fresh()
+    lua.execute('require("Database.PZ2GuardianLuaDatabase")')
+    lua.execute('package.loaded["pz2guardian.core"].bProbeOk = true')
+    lua.execute(BEAST_FAKE)
+    lua.globals().beast_setup(registers)
+    view = lua.eval('require("UI.Controllers.HUDUI"):new()')
+    lua.execute('function _init(v, page) v:Init({ sViewAddress = page }) end')
+    lua.globals()._init(view, page)
+    return lua, view
+
+
+lua, view = hud_with_beast(True, "coui://UIGameface/HUD.html")
+mod = lua.globals().mod
+check(mod.name == "PZ2Guardian" and mod.version == lua.eval('package.loaded["pz2guardian.core"].sVersion'), "BEAST: registers name and version")
+check(list(mod.park.scripts.values()) == ["js/mods/pz2guardian/main.js"], "BEAST: loads main.js in the park")
+check(view.sLoaded == "coui://UIGameface/HUD.html", f"BEAST: the game's page is left to it, got {view.sLoaded}")
+mod.onPage(view, "hub")
+check("PZ2Guardian_Tick" not in list(view.tListeners.keys()), "BEAST: the main menu's page isn't ours")
+mod.onPage(view, "park")
+lua.execute('sent = {}')
+view.Fire(view, "PZ2Guardian_HelloAgain", 1)
+view.Fire(view, "PZ2Guardian_Tick", 1)
+view.Fire(view, "PZ2Guardian_Diagnose", 1)
+names = [e.name for e in lua.globals().sent.values()]
+check(names == ["PZ2Guardian_Hello", "PZ2Guardian_State", "PZ2Guardian_DiagnoseResult"], f"BEAST: its page gets answers, got {names}")
+check("on BEAST's page" in lua.globals().sent[3].args[1], "BEAST: Diagnose names it")
+view.Shutdown(view)
+check(lua.eval('package.loaded["pz2guardian.core"].tViews.hud') is None, "BEAST: a closed page is forgotten")
+
+lua, view = hud_with_beast(True, "coui://UIGameface/PZ2AutoHubHUD.html")
+check(view.sLoaded == "coui://UIGameface/PZ2GuardianHUD.html", "BEAST: another mod's page is still taken over")
+lua, view = hud_with_beast(False, "coui://UIGameface/HUD.html")
+check(view.sLoaded == "coui://UIGameface/PZ2GuardianHUD.html", "BEAST skips Guardian: takes over the game's HUD")
+
 # --- park closing (1.1.2): no game calls while the park world is torn down
 # (back to the main menu, the HUD keeps ticking; world API calls then crash
 # the engine, as AutoHub's crash dumps showed)

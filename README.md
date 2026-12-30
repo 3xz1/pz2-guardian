@@ -1,4 +1,4 @@
-# Guardian for Planet Zoo 2 (version 1.2.3)
+# Guardian for Planet Zoo 2 (version 1.2.4)
 
 Stops escapes, brings escaped animals home, unboxes animals stuck in
 transport boxes.
@@ -96,10 +96,15 @@ most "random" boxes come from.
   both share the in-park screen.
 - Works alongside AutoHub: both share the in-park screen and the "Mods"
   box in the Esc menu.
+- Works alongside the BEAST mod loader and its mods: all share the
+  in-park screen.
 - Settings and totals are kept in your player profile, for all parks,
   and survive a game restart.
 
 ## Changes
+
+### 1.2.4
+- Added support for the BEAST mod loader.
 
 ### 1.2.3
 - Fixed: with PZ2 Essentials or More Path Stamp Sizes installed, Guardian's screen button and the "Mods" box in the Esc menu were missing and Guardian did nothing. Guardian now shares the in-park screen with them, so both work, in any install order.
